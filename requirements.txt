@@ -1,0 +1,17 @@
+# Web API & Server (Cloud Run / Local)
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.10.0
+
+# Google Cloud Platform SDKs (GCS, BigQuery, Vertex AI)
+google-cloud-bigquery>=3.27.0
+google-cloud-storage>=2.18.0
+google-genai>=1.0.0
+db-dtypes>=1.3.0
+
+# Data & Document Processing
+pandas>=2.2.0
+pyarrow>=18.0.0
+pypdf>=5.0.0
+fpdf2>=2.8.0
+requests>=2.32.0

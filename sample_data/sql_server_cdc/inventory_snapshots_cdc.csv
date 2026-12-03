@@ -1,0 +1,9 @@
+warehouse_id,city,product_line,on_hand_units,reorder_point_units,days_of_supply,stock_status,snapshot_date,_cdc_lsn
+DC-CHI-01,Chicago,Organic Baby Spinach & Cold-Pressed Juice,420,1200,1.4,CRITICAL_LOW,2026-11-29,3001
+DC-CHI-01,Chicago,Almond Milk & Plant Protein Packs,2150,1000,6.2,HEALTHY,2026-11-29,3002
+DC-NYC-01,New York,Probiotic Kefir & Berry Bowls,690,1100,2.1,AT_RISK,2026-11-29,3003
+DC-SEA-01,Seattle,Organic Kale & Chia Smoothies,1980,900,5.8,HEALTHY,2026-11-29,3004
+DC-ATL-01,Atlanta,Sprouted Grain Wraps & Hummus,540,850,2.3,AT_RISK,2026-11-29,3005
+DC-AUS-01,Austin,Organic Matcha & Oat Bars,2600,800,8.5,HEALTHY,2026-11-29,3006
+DC-DEN-01,Denver,Cold-Pressed Green Elixir Cases,1420,700,5.4,HEALTHY,2026-11-29,3007
+DC-BOS-01,Boston,Plant-Based Yogurt Multipacks,1810,950,5.1,HEALTHY,2026-11-29,3008

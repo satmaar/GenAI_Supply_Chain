@@ -1,0 +1,17 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# macOS & IDE artifacts
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets & local logs
+.env
+*.json.key
+*credentials*.json
+*.log

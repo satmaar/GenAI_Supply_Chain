@@ -1,0 +1,11 @@
+pos_batch_id,sale_date,retail_partner,city,product_line,units_sold,gross_sales_usd,stockout_flag,partner_notes
+POS-1001,2026-11-29,FreshMart USA,Chicago,Organic Baby Spinach & Cold-Pressed Juice,190,4750.0,1,Stockout from 15:00 due to delayed replenishment
+POS-1002,2026-11-28,FreshMart USA,Chicago,Organic Baby Spinach & Cold-Pressed Juice,610,15250.0,0,Normal demand
+POS-1003,2026-11-29,WholeHarvest Market,Chicago,Almond Milk & Plant Protein Packs,520,13000.0,0,Strong promo lift
+POS-1004,2026-11-29,PureLife Grocers,New York,Probiotic Kefir & Berry Bowls,410,10865.0,1,Evening shelf depletion
+POS-1005,2026-11-28,PureLife Grocers,New York,Probiotic Kefir & Berry Bowls,640,16960.0,0,Normal demand
+POS-1006,2026-11-29,WholeHarvest Market,Seattle,Organic Kale & Chia Smoothies,580,14964.0,0,Peak weekend surge
+POS-1007,2026-11-29,NutriStop,Austin,Organic Matcha & Oat Bars,495,11533.5,0,Healthy velocity
+POS-1008,2026-11-29,FreshMart USA,Atlanta,Sprouted Grain Wraps & Hummus,280,7140.0,1,Afternoon stockout - late truck
+POS-1009,2026-11-28,FreshMart USA,Atlanta,Sprouted Grain Wraps & Hummus,490,12495.0,0,Normal demand
+POS-1010,2026-11-29,PureLife Grocers,Boston,Plant-Based Yogurt Multipacks,540,14418.0,0,Normal demand

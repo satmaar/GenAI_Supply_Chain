@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoodFoodz — Dynamic Supply Chain AI Platform (GCP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            zincbg: '#09090b',
+            zinccard: '#0c0c0f',
+            zincborder: '#1e1e24',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'DM Sans', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .card {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover {
+      border-color: #93c5fd;
+    }
+    .dark .card:hover {
+      border-color: #2563eb;
+    }
+    .prose-mini ul { list-style: disc; padding-left: 1.25rem; margin: 0.4rem 0; }
+    .prose-mini li { margin: 0.25rem 0; }
+    .prose-mini strong { font-weight: 600; }
+    .prose-mini p { margin: 0.35rem 0; }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-950 dark:bg-zincbg dark:text-zinc-50 min-h-screen transition-colors duration-200">
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-zinccard/90 backdrop-blur border-b border-zinc-200 dark:border-zincborder">
+    <div class="max-w-7xl mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">GFZ</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base tracking-tight">GoodFoodz Dynamic Supply Chain</h1>
+            <span class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mono">LIVE GCP</span>
+          </div>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Enterprise Data &amp; GenAI Platform · <span id="hdrProject" class="mono">project-1a56b2fc-e206-4cb3-851</span></p>
+        </div>
+      </div>
+
+      <!-- Persona Tabs -->
+      <nav class="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-900 p-1 rounded-lg border border-zinc-200 dark:border-zincborder">
+        <button id="tab-ops" onclick="switchTab('ops')" class="tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all bg-white dark:bg-zinc-800 text-blue-600 dark:text-blue-400 shadow-sm">
+          Logistics Ops Dashboard
+        </button>
+        <button id="tab-exec" onclick="switchTab('exec')" class="tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+          Executive Copilot &amp; Digest
+        </button>
+        <button id="tab-gcp" onclick="switchTab('gcp')" class="tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100">
+          GCP Lineage &amp; Drift
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button onclick="loadAllData()" id="btnRefresh" class="px-3 py-1.5 text-xs font-medium rounded-md border border-zinc-200 dark:border-zincborder bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+          Refresh BigQuery
+        </button>
+        <button onclick="toggleTheme()" id="btnTheme" class="px-3 py-1.5 text-xs font-medium rounded-md border border-zinc-200 dark:border-zincborder bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+          Dark Mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-5 py-6 space-y-6">
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden p-4 rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-800 text-sm text-red-700 dark:text-red-300"></div>
+
+    <!-- KPI Strip (Visible on Ops & Exec) -->
+    <section id="kpiStrip" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">On-Time Delivery</p>
+        <p id="kpiOtd" class="text-2xl font-bold mono mt-1.5 text-blue-600 dark:text-blue-400">--%</p>
+        <p id="kpiOtdSub" class="text-[11px] text-zinc-500 mt-1">Target: 98.0% SLA</p>
+      </div>
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Cold-Chain Breaches</p>
+        <p id="kpiCold" class="text-2xl font-bold mono mt-1.5 text-red-600 dark:text-red-400">--</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Peak &gt; 4.0°C SLA</p>
+      </div>
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">SLA Penalties Recoverable</p>
+        <p id="kpiPenalty" class="text-2xl font-bold mono mt-1.5 text-emerald-600 dark:text-emerald-400">$--</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Contract-verified credits</p>
+      </div>
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">At-Risk Revenue</p>
+        <p id="kpiRiskRev" class="text-2xl font-bold mono mt-1.5 text-amber-600 dark:text-amber-400">$--</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Delayed / QA Hold</p>
+      </div>
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Schema Drift Absorbed</p>
+        <p id="kpiDrift" class="text-2xl font-bold mono mt-1.5 text-blue-600 dark:text-blue-400">--</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Zero pipeline failures</p>
+      </div>
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Quarantined Records</p>
+        <p id="kpiQuarantine" class="text-2xl font-bold mono mt-1.5 text-zinc-700 dark:text-zinc-300">--</p>
+        <p class="text-[11px] text-zinc-500 mt-1">Isolated in DLQ table</p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: LOGISTICS OPS DASHBOARD ==================== -->
+    <section id="view-ops" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left 7 cols: Charts -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-semibold">Shipment Delay (mins) &amp; Peak Cold-Chain Temp (°C)</h2>
+                <p class="text-xs text-zinc-500">Live BigQuery Silver (`gfz_silver.fact_logistics_shipments`) — Schema v1 + Drifted v2</p>
+              </div>
+              <span class="text-[11px] mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">Auto-refreshed</span>
+            </div>
+            <div id="chartDelayTemp" class="w-full h-64"></div>
+          </div>
+
+          <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-sm font-semibold">Hub Inventory Days-of-Supply vs. POS Stockout Risk</h2>
+                <p class="text-xs text-zinc-500">Correlated SQL Server CDC Inventory + Retail POS Drops (`gfz_gold.pos_inventory_risk`)</p>
+              </div>
+            </div>
+            <div id="chartInventory" class="w-full h-56"></div>
+          </div>
+        </div>
+
+        <!-- Right 5 cols: AI-Powered Anomaly Alert Feed -->
+        <div class="lg:col-span-5 card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                AI-Powered Anomaly Alert Feed
+              </h2>
+              <p class="text-xs text-zinc-500">Vertex AI Gemini correlating telemetry + free-text driver logs</p>
+            </div>
+            <span class="text-[11px] mono px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">gemini-3-flash</span>
+          </div>
+          <div id="anomalyFeed" class="space-y-3.5 overflow-y-auto flex-1 pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Recent Shipments Table -->
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm font-semibold">Live Shipment Telemetry &amp; SLA Compliance Ledger</h2>
+            <p class="text-xs text-zinc-500">Unified view across SQL Server Orders, SFTP Logistics (including Schema Drift v2), and Supplier SLA contracts</p>
+          </div>
+          <div class="relative z-30">
+            <select id="cityFilter" onchange="renderShipmentsTable()" class="text-xs rounded-lg border border-zinc-200 dark:border-zincborder bg-white dark:bg-zinc-900 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">All Hubs</option>
+              <option value="Chicago">Chicago</option>
+              <option value="New York">New York</option>
+              <option value="Atlanta">Atlanta</option>
+              <option value="Seattle">Seattle</option>
+              <option value="Austin">Austin</option>
+              <option value="Boston">Boston</option>
+              <option value="Denver">Denver</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-zinc-200 dark:border-zincborder text-zinc-500 uppercase text-[11px]">
+                <th class="py-2.5 px-3">Shipment / Date</th>
+                <th class="py-2.5 px-3">Hub &amp; Supplier</th>
+                <th class="py-2.5 px-3">Delay</th>
+                <th class="py-2.5 px-3">Peak Temp</th>
+                <th class="py-2.5 px-3">Fault / Drift</th>
+                <th class="py-2.5 px-3 text-right">Invoice</th>
+                <th class="py-2.5 px-3 text-right">Est. SLA Penalty</th>
+                <th class="py-2.5 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="shipmentsBody" class="divide-y divide-zinc-100 dark:divide-zinc-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EXECUTIVE COPILOT & DIGEST ==================== -->
+    <section id="view-exec" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left 7 cols: Hybrid Supply Chain Copilot -->
+        <div class="lg:col-span-7 card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm flex flex-col h-[640px]">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zincborder">
+            <div>
+              <h2 class="text-sm font-semibold">Supply Chain Copilot (Hybrid Structured + Unstructured RAG)</h2>
+              <p class="text-xs text-zinc-500">Live BigQuery SQL + BigQuery Vector Search (`text-embedding-004`) + Vertex AI Gemini</p>
+            </div>
+            <span class="text-[11px] mono px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">RAG Ready</span>
+          </div>
+
+          <!-- Sample Prompt Pills -->
+          <div class="flex flex-wrap gap-2 py-3 border-b border-zinc-100 dark:border-zinc-800/70">
+            <button onclick="askPreset('Why was the delivery to Chicago delayed yesterday? What are the SLA penalties in the supplier contract?')" class="text-[11px] px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors text-left">
+              Chicago delay &amp; SLA penalties?
+            </button>
+            <button onclick="askPreset('Which shipments breached cold-chain temperature limits and what immediate actions does our SOP require?')" class="text-[11px] px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zincborder bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-left">
+              Cold-chain breaches &amp; SOP actions?
+            </button>
+            <button onclick="askPreset('Correlate POS stockouts, warehouse inventory risk, and negative customer feedback for Chicago and Atlanta.')" class="text-[11px] px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zincborder bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors text-left">
+              POS stockouts &amp; sentiment correlation?
+            </button>
+          </div>
+
+          <!-- Chat History -->
+          <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+            <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zincborder text-xs text-zinc-600 dark:text-zinc-300">
+              Ask any operational or contractual question. I query live <strong>BigQuery Silver/Gold</strong> tables and perform <strong>BigQuery Vector Search</strong> over supplier SLA PDF contracts &amp; SOPs stored in Cloud Storage.
+            </div>
+          </div>
+
+          <!-- Chat Input -->
+          <form onsubmit="submitCopilot(event)" class="pt-3 border-t border-zinc-200 dark:border-zincborder flex gap-2">
+            <input id="chatInput" type="text" placeholder="Ask: Why was the delivery to Chicago delayed yesterday? What are the SLA penalties?" class="flex-1 text-xs px-3.5 py-2.5 rounded-lg border border-zinc-200 dark:border-zincborder bg-white dark:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="chatSubmitBtn" type="submit" class="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors">
+              Ask Copilot
+            </button>
+          </form>
+        </div>
+
+        <!-- Right 5 cols: Automated Daily Executive Digest -->
+        <div class="lg:col-span-5 card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm flex flex-col h-[640px]">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zincborder">
+            <div>
+              <h2 class="text-sm font-semibold">Automated Daily Executive Digest</h2>
+              <p class="text-xs text-zinc-500">Scheduled C-Suite brief (`gfz_gold.daily_executive_digests`)</p>
+            </div>
+            <span id="digestDateBadge" class="text-[11px] mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">--</span>
+          </div>
+          <div id="digestContent" class="prose-mini text-xs leading-relaxed text-zinc-700 dark:text-zinc-300 overflow-y-auto flex-1 pt-4 pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: GCP LINEAGE & DRIFT ==================== -->
+    <section id="view-gcp" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+          <h2 class="text-sm font-semibold mb-1">Live Cloud Storage (GCS) Landing &amp; Unstructured Zone</h2>
+          <p id="gcsSubtitle" class="text-xs text-zinc-500 mb-4 mono">gs://--</p>
+          <div id="gcsList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+          <h2 class="text-sm font-semibold mb-1">Live BigQuery Medallion &amp; Vector Store Datasets</h2>
+          <p class="text-xs text-zinc-500 mb-4">Real tables &amp; row counts introspected live from GCP</p>
+          <div id="bqDatasets" class="space-y-3 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Dead-Letter Quarantine Table -->
+      <div class="card bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder rounded-xl p-5 shadow-sm">
+        <h2 class="text-sm font-semibold mb-1">Dead-Letter Quarantine (`gfz_bronze.logistics_quarantine`)</h2>
+        <p class="text-xs text-zinc-500 mb-4">Corrupt SFTP records automatically isolated without halting downstream Silver/Gold pipelines</p>
+        <div id="quarantineBox" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let state = { overview: null, lineage: null, chart1: null, chart2: null };
+
+    function fmtDate(iso) {
+      if (!iso) return '--';
+      const d = new Date(iso.includes('T') ? iso : iso + 'T12:00:00Z');
+      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+    }
+
+    function fmtMoney(v) {
+      return '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('btnTheme').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      if (state.overview) renderCharts();
+    }
+
+    function switchTab(tab) {
+      ['ops', 'exec', 'gcp'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.className = 'tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all bg-white dark:bg-zinc-800 text-blue-600 dark:text-blue-400 shadow-sm';
+        } else {
+          btn.className = 'tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-md transition-all text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
+        }
+      });
+      if (tab === 'ops' && state.chart1) {
+        setTimeout(() => { state.chart1.resize(); state.chart2.resize(); }, 50);
+      }
+    }
+
+    async function loadAllData() {
+      const btn = document.getElementById('btnRefresh');
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+      document.getElementById('errorBanner').classList.add('hidden');
+      try {
+        const [ovRes, linRes] = await Promise.all([
+          fetch('/api/overview'),
+          fetch('/api/gcp-lineage'),
+        ]);
+        if (!ovRes.ok) throw new Error(await ovRes.text());
+        if (!linRes.ok) throw new Error(await linRes.text());
+        state.overview = await ovRes.json();
+        state.lineage = await linRes.json();
+        renderAll();
+      } catch (err) {
+        const eb = document.getElementById('errorBanner');
+        eb.textContent = 'Failed to fetch live GCP data: ' + err.message;
+        eb.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Refresh BigQuery';
+      }
+    }
+
+    function renderAll() {
+      const { kpis, anomalies, digest, quarantine } = state.overview;
+      document.getElementById('hdrProject').textContent = state.overview.project_id;
+      document.getElementById('kpiOtd').textContent = kpis.otd_pct + '%';
+      document.getElementById('kpiOtdSub').textContent = `${kpis.on_time_shipments}/${kpis.total_shipments} on-time (SLA 98%)`;
+      document.getElementById('kpiCold').textContent = kpis.cold_chain_breaches;
+      document.getElementById('kpiPenalty').textContent = fmtMoney(kpis.recoverable_sla_penalties_usd);
+      document.getElementById('kpiRiskRev').textContent = fmtMoney(kpis.at_risk_revenue_usd);
+      document.getElementById('kpiDrift').textContent = kpis.schema_drift_records_handled;
+      document.getElementById('kpiQuarantine').textContent = kpis.quarantined_records;
+
+      renderCharts();
+      renderAnomalies(anomalies);
+      renderShipmentsTable();
+      renderDigest(digest);
+      renderLineage(state.lineage, quarantine);
+    }
+
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const txtColor = isDark ? '#a1a1aa' : '#52525b';
+      const gridColor = isDark ? '#27272a' : '#e4e4e7';
+
+      const shipments = state.overview.shipments.slice(0, 8).reverse();
+      if (!state.chart1) state.chart1 = echarts.init(document.getElementById('chartDelayTemp'));
+      state.chart1.setOption({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'axis' },
+        legend: { textStyle: { color: txtColor, fontSize: 11 }, top: 0 },
+        grid: { left: 45, right: 64, top: 34, bottom: 28 },
+        xAxis: {
+          type: 'category',
+          data: shipments.map(s => `${s.destination_city}\n(${s.shipment_id.slice(-4)})`),
+          axisLabel: { color: txtColor, fontSize: 10 },
+          axisLine: { lineStyle: { color: gridColor } },
+        },
+        yAxis: [
+          {
+            type: 'value', name: 'Delay (min)', nameTextStyle: { color: txtColor, fontSize: 10 },
+            axisLabel: { color: txtColor, fontSize: 10 },
+            splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
+          },
+          {
+            type: 'value', name: 'Peak °C', nameTextStyle: { color: txtColor, fontSize: 10 },
+            max: 10,
+            axisLabel: { color: txtColor, fontSize: 10 },
+            splitLine: { show: false },
+          },
+        ],
+        series: [
+          {
+            name: 'Delay (mins)', type: 'bar', barMaxWidth: 28,
+            data: shipments.map(s => ({
+              value: s.delay_minutes,
+              itemStyle: { color: s.is_sla_delay_breach ? '#ef4444' : '#2563eb', borderRadius: [4, 4, 0, 0] },
+            })),
+          },
+          {
+            name: 'Peak Temp (°C)', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 8,
+            itemStyle: { color: '#f59e0b' }, lineStyle: { width: 2.5 },
+            data: shipments.map(s => s.max_temp_c),
+            markLine: {
+              silent: true, symbol: 'none',
+              lineStyle: { color: '#ef4444', type: 'dashed' },
+              label: { formatter: '4°C SLA', color: '#ef4444', fontSize: 10 },
+              data: [{ yAxis: 4.0 }],
+            },
+          },
+        ],
+      });
+
+      const inv = state.overview.inventory_risk;
+      if (!state.chart2) state.chart2 = echarts.init(document.getElementById('chartInventory'));
+      state.chart2.setOption({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'axis' },
+        grid: { left: 95, right: 28, top: 20, bottom: 38 },
+        xAxis: {
+          type: 'value', name: 'Days of Supply', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: txtColor, fontSize: 10 },
+          axisLabel: { color: txtColor, fontSize: 10 },
+          splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
+        },
+        yAxis: {
+          type: 'category',
+          data: inv.map(i => `${i.city} (${i.warehouse_id.slice(-2)})`),
+          axisLabel: { color: txtColor, fontSize: 10 },
+          axisLine: { lineStyle: { color: gridColor } },
+        },
+        series: [{
+          name: 'Days of Supply', type: 'bar', barMaxWidth: 18,
+          data: inv.map(i => ({
+            value: i.days_of_supply,
+            itemStyle: {
+              color: i.stock_status === 'CRITICAL_LOW' ? '#ef4444' : (i.stock_status === 'AT_RISK' ? '#f59e0b' : '#10b981'),
+              borderRadius: [0, 4, 4, 0],
+            },
+          })),
+          markLine: {
+            silent: true, symbol: 'none',
+            lineStyle: { color: '#ef4444', type: 'dashed' },
+            label: { formatter: '2.0d Critical', color: '#ef4444', fontSize: 10 },
+            data: [{ xAxis: 2.0 }],
+          },
+        }],
+      });
+    }
+
+    function renderAnomalies(anomalies) {
+      const el = document.getElementById('anomalyFeed');
+      el.innerHTML = anomalies.map(a => {
+        const badge = a.severity === 'CRITICAL'
+          ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 border-red-200 dark:border-red-800'
+          : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+        return `
+          <div class="p-4 rounded-xl border border-zinc-200 dark:border-zincborder bg-zinc-50/70 dark:bg-zinc-900/50 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-semibold rounded border ${badge} mono">${a.severity}</span>
+                <span class="text-xs font-semibold">${a.destination_city} · ${a.supplier_name}</span>
+              </div>
+              <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mono">+${fmtMoney(a.est_sla_penalty_usd)} credit</span>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] mono text-zinc-500">
+              <span>${a.shipment_id}</span>
+              <span>· Delay: ${a.delay_minutes}m</span>
+              <span>· Peak: ${a.max_temp_c}°C</span>
+              <span>· Fault: ${a.compressor_fault_code}</span>
+            </div>
+            <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">${a.ai_root_cause_explanation}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderShipmentsTable() {
+      const city = document.getElementById('cityFilter').value;
+      const rows = state.overview.shipments.filter(s => city === 'ALL' || s.destination_city === city);
+      document.getElementById('shipmentsBody').innerHTML = rows.map(s => {
+        const statusBadge = s.is_cold_chain_breach
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">COLD BREACH</span>'
+          : s.is_sla_delay_breach
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">SLA DELAY</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">ON TIME</span>';
+        const driftBadge = s.schema_drift_detected
+          ? '<span class="px-1.5 py-0.5 rounded text-[10px] mono bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">v2 Drift</span>'
+          : '<span class="text-[10px] mono text-zinc-400">v1 Base</span>';
+        return `
+          <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900/60 transition-colors">
+            <td class="py-2.5 px-3"><div class="font-medium mono">${s.shipment_id}</div><div class="text-[11px] text-zinc-500">${fmtDate(s.delivery_date)}</div></td>
+            <td class="py-2.5 px-3"><div class="font-medium">${s.destination_city}</div><div class="text-[11px] text-zinc-500">${s.supplier_name}</div></td>
+            <td class="py-2.5 px-3 mono ${s.is_sla_delay_breach ? 'text-red-600 dark:text-red-400 font-semibold' : ''}">${s.delay_minutes} min</td>
+            <td class="py-2.5 px-3 mono ${s.is_cold_chain_breach ? 'text-red-600 dark:text-red-400 font-semibold' : ''}">${s.max_temp_c}°C</td>
+            <td class="py-2.5 px-3 space-x-1">${driftBadge} ${s.compressor_fault_code ? `<span class="px-1.5 py-0.5 rounded text-[10px] mono bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300">${s.compressor_fault_code}</span>` : ''}</td>
+            <td class="py-2.5 px-3 text-right mono">${fmtMoney(s.invoice_amount_usd)}</td>
+            <td class="py-2.5 px-3 text-right mono font-semibold ${s.est_sla_penalty_usd > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400'}">${fmtMoney(s.est_sla_penalty_usd)}</td>
+            <td class="py-2.5 px-3">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderDigest(digest) {
+      if (!digest) return;
+      document.getElementById('digestDateBadge').textContent = fmtDate(digest.digest_date);
+      document.getElementById('digestContent').innerHTML = marked.parse(digest.summary_markdown || '');
+    }
+
+    function renderLineage(lineage, quarantine) {
+      document.getElementById('gcsSubtitle').textContent = `gs://${lineage.bucket} (${lineage.gcs_objects.length} source files)`;
+      document.getElementById('gcsList').innerHTML = lineage.gcs_objects.map(o => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zincborder">
+          <span class="mono text-[11px] truncate pr-2">${o.name}</span>
+          <span class="mono text-[11px] text-zinc-500 shrink-0">${(o.size_bytes / 1024).toFixed(1)} KB</span>
+        </div>
+      `).join('');
+
+      document.getElementById('bqDatasets').innerHTML = lineage.bigquery_datasets.map(ds => `
+        <div class="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zincborder">
+          <div class="font-semibold mono text-blue-600 dark:text-blue-400 mb-2">${lineage.project_id}.${ds.dataset}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${ds.tables.map(t => `
+              <div class="flex items-center justify-between px-2 py-1 rounded bg-white dark:bg-zinccard border border-zinc-200 dark:border-zincborder">
+                <span class="mono text-[11px] truncate">${t.table_id}</span>
+                <span class="mono text-[10px] text-zinc-500">${t.table_type === 'VIEW' ? 'VIEW' : t.num_rows + ' rows'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('quarantineBox').innerHTML = quarantine.map(q => `
+        <div class="p-3 rounded-lg border border-red-200 dark:border-red-900 bg-red-50/50 dark:bg-red-950/30 text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-red-700 dark:text-red-300 mono">${q.quarantine_reason}</span>
+            <span class="text-[11px] text-zinc-500 mono">${q.source_file} : line ${q.line_number}</span>
+          </div>
+          <pre class="text-[11px] mono text-zinc-600 dark:text-zinc-400 overflow-x-auto">${q.raw_payload}</pre>
+        </div>
+      `).join('');
+    }
+
+    function askPreset(q) {
+      document.getElementById('chatInput').value = q;
+      submitCopilot(new Event('submit'));
+    }
+
+    async function submitCopilot(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const btn = document.getElementById('chatSubmitBtn');
+      const q = input.value.trim();
+      if (!q) return;
+
+      const box = document.getElementById('chatMessages');
+      box.innerHTML += `
+        <div class="flex justify-end">
+          <div class="max-w-[85%] p-3 rounded-xl bg-blue-600 text-white text-xs">${q}</div>
+        </div>
+      `;
+      input.value = '';
+      btn.disabled = true;
+      btn.textContent = 'Querying GCP...';
+
+      const loadId = 'load-' + Date.now();
+      box.innerHTML += `
+        <div id="${loadId}" class="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zincborder text-xs text-zinc-500 mono">
+          Running BigQuery SQL + Vector Search (text-embedding-004) + Gemini synthesis...
+        </div>
+      `;
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await fetch('/api/copilot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const citationsHtml = data.citations.map(c => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zincborder text-[10px] mono text-zinc-600 dark:text-zinc-300">
+            ${c.contract_id} · ${c.section_title.slice(0, 32)} (${(c.cosine_similarity * 100).toFixed(0)}%)
+          </span>
+        `).join('');
+
+        document.getElementById(loadId).outerHTML = `
+          <div class="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zincborder space-y-3">
+            <div class="flex flex-wrap items-center gap-2 text-[10px] mono text-zinc-500">
+              <span class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">${data.model}</span>
+              <span>Latency: ${data.latency_ms}ms</span>
+              <span>· BQ Rows: ${data.structured_rows_scanned}</span>
+              <span>· Vector Matches: ${data.citations.length}</span>
+            </div>
+            <div class="prose-mini text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">${marked.parse(data.answer)}</div>
+            <div class="pt-2 border-t border-zinc-200 dark:border-zincborder flex flex-wrap gap-1.5">${citationsHtml}</div>
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById(loadId).outerHTML = `
+          <div class="p-3 rounded-xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
+            Error: ${err.message}
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ask Copilot';
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.chart1) state.chart1.resize();
+      if (state.chart2) state.chart2.resize();
+    });
+
+    (async () => {
+      await loadAllData();
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      if (tab && ['ops', 'exec', 'gcp'].includes(tab)) {
+        switchTab(tab);
+      }
+      if (params.get('autoask') === '1') {
+        await askPreset('Why was the delivery to Chicago delayed yesterday? What are the SLA penalties in the supplier contract?');
+      }
+    })();
+  </script>
+</body>
+</html>
